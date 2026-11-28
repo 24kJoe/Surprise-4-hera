@@ -1,9 +1,11 @@
 "use client";
 
+import CloseLetterButton from "@/components/letters/CloseLetterButton";
+
 import React, { useState, useEffect } from "react";
 import { useVisibleSection } from "@/lib/hooks/useVisibleSection";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, Lock, BookOpen, Clock, ArrowLeft, Calendar, X } from "lucide-react";
+import { Heart, Lock, BookOpen, Clock, ArrowLeft, Calendar } from "lucide-react";
 
 import type { DailyReason } from "@/lib/letters/types";
 
@@ -37,14 +39,41 @@ function getNoteCountdown(targetDate: string, now: number) {
   return `Unlocks in ${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`;
 }
 
+const cairoDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" });
+const monthLabel = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+
 const ArchiveGrid = React.memo(function ArchiveGrid({ dailyReasons, now, onOpen }: {
   dailyReasons: DailyReason[];
   now: number;
-  onOpen: (reason: DailyReason) => void;
+  onOpen: (reason: DailyReason, trigger: HTMLElement) => void;
 }) {
+  const today = cairoDate.format(now);
+  const months = React.useMemo(() => {
+    const grouped = new Map<string, DailyReason[]>();
+    for (const reason of dailyReasons) {
+      const month = cairoDate.format(new Date(reason.unlockDate)).slice(0, 7);
+      const entries = grouped.get(month) ?? [];
+      entries.push(reason);
+      grouped.set(month, entries);
+    }
+    return grouped;
+  }, [dailyReasons]);
+  const keys = Array.from(months.keys()).sort();
+  const [chosen, setChosen] = useState("");
+  const month = months.has(chosen) ? chosen : keys.find(key => key >= today.slice(0, 7)) ?? keys.at(-1) ?? "";
+  const todayCard = React.useRef<HTMLButtonElement>(null);
+  useEffect(() => { todayCard.current?.scrollIntoView({ block: "nearest" }); }, [month]);
   return (
+    <>
+    <label className="sticky top-0 z-10 mb-3 flex items-center gap-3 rounded-xl bg-[#fff7fa] p-2 text-sm">
+      Month
+      <select value={month} onChange={(event) => setChosen(event.target.value)} className="min-h-11 rounded-lg border border-rose-200 bg-white px-3">
+        {keys.map(key => <option key={key} value={key}>{monthLabel.format(new Date(key + "-01T12:00:00Z"))}</option>)}
+      </select>
+    </label>
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-      {dailyReasons.map((reason) => {
+      {months.get(month)?.map((reason) => {
+        const isToday = cairoDate.format(new Date(reason.unlockDate)) === today;
         const unlocked = Date.parse(reason.unlockDate) <= now;
         const readable = unlocked && Boolean(reason.content.trim());
 
@@ -52,15 +81,18 @@ const ArchiveGrid = React.memo(function ArchiveGrid({ dailyReasons, now, onOpen 
           <button
             key={reason.id}
             type="button"
+            ref={isToday ? todayCard : undefined}
+            aria-current={isToday ? "date" : undefined}
             disabled={!readable}
             aria-label={readable ? `Read day ${reason.dayNumber}` : `Day ${reason.dayNumber}, ${unlocked ? "awaiting a note" : "locked"}`}
-            onClick={() => readable && onOpen(reason)}
-            className={`group relative [content-visibility:auto] overflow-hidden p-4 rounded-2xl flex flex-col items-center justify-center text-center h-44 sm:h-48 transition-shadow duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-400 ${
+            onClick={(event) => readable && onOpen(reason, event.currentTarget)}
+            className={`group relative aria-[current=date]:ring-2 aria-[current=date]:ring-rose-400 [content-visibility:auto] overflow-hidden p-4 rounded-2xl flex flex-col items-center justify-center text-center h-44 sm:h-48 transition-shadow duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-400 ${
               readable
                 ? "bg-[#ffffff] border border-[#ffd6e8] shadow-[0_5px_16px_-8px_rgba(224,85,134,0.2)] cursor-pointer hover:-translate-y-1 hover:border-[#e66496] hover:shadow-[0_12px_25px_-10px_rgba(224,85,134,0.25)]"
                 : "bg-[#fff5fa]/70 border border-[#ffe9f2] cursor-not-allowed"
             }`}
           >
+            {isToday && <strong className="absolute left-2 top-2 text-xs text-[#a83c66]">Today</strong>}
             {readable ? (
               <>
                 <span aria-hidden="true" className="absolute right-3 top-2 font-serif text-4xl italic text-[#ffe3ee]">{String(reason.dayNumber).padStart(2, "0")}</span>
@@ -99,6 +131,7 @@ const ArchiveGrid = React.memo(function ArchiveGrid({ dailyReasons, now, onOpen 
         );
       })}
     </div>
+    </>
   );
 });
 
@@ -108,6 +141,20 @@ export default function DailyReasons() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [openNote, setOpenNote] = useState<DailyReason | null>(null);
+
+  const opener = React.useRef<HTMLElement | null>(null);
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!openNote) return;
+    closeButton.current?.focus({ preventScroll: true });
+    const trigger = opener.current;
+    return () => trigger?.focus({ preventScroll: true });
+  }, [openNote]);
+
+  const openFromArchive = React.useCallback((reason: DailyReason, trigger: HTMLElement) => {
+    opener.current = trigger;
+    setOpenNote(reason);
+  }, []);
 
   const { ref, active } = useVisibleSection(isArchiveOpen || Boolean(openNote));
   const updating = active && !openNote;
@@ -224,7 +271,7 @@ export default function DailyReasons() {
             {latestReason && (
               <button
                 type="button"
-                onClick={() => setOpenNote(latestReason)}
+                onClick={(event) => { opener.current = event.currentTarget; setOpenNote(latestReason); }}
                 className="mb-3 w-full rounded-full bg-[#cc4f80] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(194,70,117,0.4)] transition-colors hover:bg-[#b53e6d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b53e6d] sm:w-auto"
               >
                 Read the latest note
@@ -258,7 +305,7 @@ export default function DailyReasons() {
             className="fixed inset-0 z-[170] overflow-y-auto bg-[radial-gradient(ellipse_at_top,#ffe3ee_0%,#fff7fa_55%)]"
           >
             {/* Clean, Flat Header Matching Image */}
-            <div className="sticky top-0 z-20 bg-[#fff7fa]/95 border-b border-[#ffe9f2] py-5 sm:py-6 px-4 sm:px-10 flex items-center justify-center">
+            <div className="relative z-20 bg-[#fff7fa]/95 border-b border-[#ffe9f2] py-5 sm:py-6 px-4 sm:px-10 flex items-center justify-center">
               <button
                 onClick={() => setIsArchiveOpen(false)}
                 aria-label="Go back"
@@ -290,7 +337,7 @@ export default function DailyReasons() {
                 <p className="font-serif text-lg text-[#4a2036]">Little notes, a whole lot of love.</p>
                 <p className="text-xs text-[#b83f6c]">A new reason to open each day</p>
               </div>
-              <ArchiveGrid dailyReasons={dailyReasons} now={now} onOpen={setOpenNote} />
+              <ArchiveGrid dailyReasons={dailyReasons} now={now} onOpen={openFromArchive} />
             </div>
           </motion.div>
         )}
@@ -311,6 +358,14 @@ export default function DailyReasons() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              role="dialog" aria-modal="true" aria-label="Read letter" tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpenNote(null);
+                if (event.key === "Tab") {
+                  event.preventDefault();
+                  closeButton.current?.focus();
+                }
+              }}
               onClick={(e) => e.stopPropagation()}
               className="relative isolate w-full max-w-[560px] bg-[linear-gradient(145deg,#fffefd,#fff8fa_65%,#ffedf4)] rounded-[2rem] border border-rose-200/80 shadow-[0_30px_90px_-20px_rgba(74,32,58,0.4)] flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden pt-14 sm:max-h-[calc(100dvh-3rem)]"
             >
@@ -321,14 +376,7 @@ export default function DailyReasons() {
                 style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')" }} 
               />
 
-              <button
-                onClick={() => setOpenNote(null)}
-                type="button"
-                aria-label="Close letter"
-                className="absolute right-3 top-2 grid h-11 w-11 place-items-center rounded-full sm:right-5 bg-white/70 text-[#a76b83] hover:bg-rose-100 hover:text-[#74334f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b53e6d] transition-colors z-20 cursor-pointer"
-              >
-                <X className="w-5 h-5 stroke-[1.5]" />
-              </button>
+              <CloseLetterButton buttonRef={closeButton} onClose={() => setOpenNote(null)} />
 
               <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 sm:px-12 sm:pb-9 [scrollbar-width:thin] [scrollbar-color:#dfafc2_transparent]">
                 <div className="flex flex-col items-center text-center mb-5 sm:mb-7">

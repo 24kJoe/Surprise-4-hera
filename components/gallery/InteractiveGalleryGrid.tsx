@@ -1,5 +1,6 @@
 "use client";
 
+import AlbumViewer from "./AlbumViewer";
 import MediaThumbnail from "./MediaThumbnail";
 
 import React, { useState, useRef } from "react";
@@ -11,7 +12,7 @@ export default function InteractiveGalleryGrid({ initialMedia }: { initialMedia:
   const [isSaving, setIsSaving] = useState(false);
   
   // NEW: State to track which media item is currently being viewed
-  const [selectedMedia, setSelectedMedia] = useState<any | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const dragItemRef = useRef<number | null>(null);
   const dragOverItemRef = useRef<number | null>(null);
@@ -122,7 +123,7 @@ export default function InteractiveGalleryGrid({ initialMedia }: { initialMedia:
                 onDragEnd={() => reorderMode && handleDragEnd()}
                 onDragOver={(e) => e.preventDefault()}
                 // NEW: Open the viewer when clicked (only if not currently reordering)
-                onClick={() => !reorderMode && setSelectedMedia(item)}
+                onClick={() => !reorderMode && setSelectedIndex(idx)}
                 style={{ transform: `rotate(${tilt}deg)` }}
                 className={`bg-[var(--paper)] p-3 pb-5 rounded-2xl border border-[var(--line)] shadow-md transition-all duration-300 flex flex-col justify-between w-64 ${
                   reorderMode
@@ -181,55 +182,7 @@ export default function InteractiveGalleryGrid({ initialMedia }: { initialMedia:
         </div>
       </div>
 
-      {/* NEW: Lightbox Modal for viewing media */}
-      {selectedMedia && (
-        <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 sm:p-8 backdrop-blur-sm"
-          onClick={() => setSelectedMedia(null)} // Close when clicking the background
-        >
-          {/* Close Button */}
-          <button 
-            className="absolute top-6 right-6 text-white/70 hover:text-white p-2 bg-black/50 rounded-full transition-colors z-50"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedMedia(null);
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-          
-          <div 
-            className="relative max-w-5xl max-h-[90vh] w-full flex flex-col items-center justify-center"
-            onClick={(e) => e.stopPropagation()} // Prevent clicking the actual image from closing the modal
-          >
-            {selectedMedia.type === "VIDEO" || selectedMedia.url?.match(/\.(mp4|webm|mov)$/i) ? (
-              <video 
-                src={selectedMedia.url} 
-                controls 
-                autoPlay 
-                playsInline
-                className="max-w-full max-h-[80vh] rounded-lg shadow-2xl outline-none"
-              />
-            ) : (
-              <img 
-                src={selectedMedia.url} 
-                alt={selectedMedia.caption || "Expanded view"} 
-                className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-              />
-            )}
-            
-            {/* Display caption in the viewer if it exists */}
-            {selectedMedia.caption && (
-              <div className="mt-4 text-center text-white/90 font-serif text-lg tracking-wide">
-                {selectedMedia.caption}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {selectedIndex !== null && <AlbumViewer items={mediaItems} start={selectedIndex} onClose={() => setSelectedIndex(null)} />}
     </>
   );
 }

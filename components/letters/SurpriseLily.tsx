@@ -1,8 +1,10 @@
 "use client";
 
+import CloseLetterButton from "@/components/letters/CloseLetterButton";
+
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { Heart, X } from "lucide-react";
+import { Heart } from "lucide-react";
 import LilyFlower from "./LilyFlower";
 import styles from "./SurpriseLily.module.css";
 import { Amiri } from "next/font/google";
@@ -148,9 +150,7 @@ export default function SurpriseLily() {
               }}
               className="pointer-events-auto relative w-full max-w-lg border border-rose-200/80 bg-[#fffdfa] shadow-[0_24px_100px_-20px_rgba(112,43,70,0.35)]"
             >
-                <button ref={closeRef} type="button" onClick={close} aria-label="Close letter" className="absolute right-4 top-4 z-10 flex items-center justify-center rounded-full bg-rose-50 p-2 text-rose-600 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-rose-500">
-                  <X aria-hidden="true" className="h-4 w-4" />
-                </button>
+                <CloseLetterButton buttonRef={closeRef} onClose={close} />
                 <motion.div layoutId="lily-flower" transition={transition} aria-hidden="true" className="pointer-events-none absolute -left-6 top-20 z-10 w-20 drop-shadow-[0_12px_20px_rgba(157,76,106,0.15)] sm:-left-24 sm:w-40">
                   <LilyFlower still />
                 </motion.div>

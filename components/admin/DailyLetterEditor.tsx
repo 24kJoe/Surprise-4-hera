@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useEffect, useState, useTransition } from "react";
 import { saveLetter } from "@/lib/letters/actions";
 import { letterLimit, type SavedLetter } from "@/lib/letters/types";
 
@@ -32,7 +32,18 @@ export default function DailyLetterEditor({ dates, letters, today }: {
       ?? dates[dates.length - 1].date;
   });
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState<Record<string, string>>({});
+  const message = messages[date];
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const queue = useRef(Promise.resolve());
+  const revisions = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    if (!Object.keys(edits).length) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [edits]);
   const [pending, startTransition] = useTransition();
   const selectedIndex = dates.findIndex((day) => day.date === date);
   const selected = dates[selectedIndex];
@@ -50,25 +61,50 @@ export default function DailyLetterEditor({ dates, letters, today }: {
 
   function selectDate(value: string) {
     setDate(value);
-    setMessage("");
+  }
+
+  function persist(day: string, value: string, mode: "draft" | "publish") {
+    const revision = revisions.current.get(day);
+    const report = (notice: string) => {
+      if (revisions.current.get(day) === revision) {
+        setMessages((current) => ({ ...current, [day]: notice }));
+      }
+    };
+    queue.current = queue.current.then(async () => {
+      try {
+        report("Saving…");
+        const updated = await saveLetter(day, value, mode);
+        setSaved((current) => new Map(current).set(day, updated));
+        if (revisions.current.get(day) !== revision) return;
+        setEdits((current) => {
+          if (current[day] !== value) return current;
+          const next = { ...current };
+          delete next[day];
+          return next;
+        });
+        report(mode === "draft" ? "Private draft saved." : day > today ? "Letter scheduled." : "Letter published.");
+      } catch {
+        report("Could not save. Keep this tab open and try again.");
+      }
+    });
+    return queue.current;
+  }
+
+  function edit(value: string) {
+    revisions.current.set(date, (revisions.current.get(date) ?? 0) + 1);
+    setEdits((current) => ({ ...current, [date]: value }));
+    setMessages((current) => ({ ...current, [date]: "" }));
+    clearTimeout(timers.current.get(date));
+    timers.current.set(date, setTimeout(() => {
+      timers.current.delete(date);
+      void persist(date, value, "draft");
+    }, 800));
   }
 
   function save(mode: "draft" | "publish") {
-    setMessage("");
-    startTransition(async () => {
-      try {
-        const updated = await saveLetter(date, text, mode);
-        setSaved((current) => new Map(current).set(date, updated));
-        setEdits((current) => {
-          const next = { ...current };
-          delete next[date];
-          return next;
-        });
-        setMessage(mode === "draft" ? "Private draft saved." : future ? "Letter scheduled." : "Letter published.");
-      } catch {
-        setMessage("Could not save. If your session expired, sign in again in another tab.");
-      }
-    });
+    clearTimeout(timers.current.get(date));
+    timers.current.delete(date);
+    startTransition(async () => { await persist(date, text, mode); });
   }
 
   return (
@@ -118,7 +154,7 @@ export default function DailyLetterEditor({ dates, letters, today }: {
         Letter
         <textarea dir="auto" rows={5} maxLength={letterLimit} disabled={pending} value={text}
           placeholder="Write your letter here…"
-          onChange={(event) => setEdits({ ...edits, [date]: event.target.value })}
+          onChange={(event) => edit(event.target.value)}
           className="min-h-32 w-full rounded-xl border border-rose-200 p-3 text-start text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500" />
       </label>
       <div className="mt-4 flex flex-wrap gap-2">

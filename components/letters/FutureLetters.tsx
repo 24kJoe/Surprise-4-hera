@@ -1,9 +1,11 @@
 "use client";
 
+import CloseLetterButton from "@/components/letters/CloseLetterButton";
+
 import React, { useState, useEffect } from "react";
 import { useVisibleSection } from "@/lib/hooks/useVisibleSection";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, Mail, Heart, Calendar, X } from "lucide-react";
+import { Lock, Mail, Heart, Calendar } from "lucide-react";
 import { Amiri } from "next/font/google";
 
 const amiri = Amiri({
@@ -80,6 +82,15 @@ export default function FutureLetters() {
   const [now, setNow] = useState<number>(Date.now);
   const [openLetter, setOpenLetter] = useState<FutureLetter | null>(null);
 
+  const opener = React.useRef<HTMLElement | null>(null);
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!openLetter) return;
+    closeButton.current?.focus({ preventScroll: true });
+    const trigger = opener.current;
+    return () => trigger?.focus({ preventScroll: true });
+  }, [openLetter]);
+
   const { ref, active } = useVisibleSection(Boolean(openLetter));
   const updating = active && !openLetter;
 
@@ -148,11 +159,13 @@ export default function FutureLetters() {
                   onKeyDown={(event) => {
                     if (unlocked && (event.key === "Enter" || event.key === " ")) {
                       event.preventDefault();
+                      opener.current = event.currentTarget;
                       setOpenLetter(letter);
                     }
                   }}
-                  onClick={() => {
+                  onClick={(event) => {
                     if (unlocked) {
+                      opener.current = event.currentTarget;
                       setOpenLetter(letter);
                     }
                   }}
@@ -270,6 +283,14 @@ export default function FutureLetters() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
+              role="dialog" aria-modal="true" aria-label="Read letter" tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpenLetter(null);
+                if (event.key === "Tab") {
+                  event.preventDefault();
+                  closeButton.current?.focus();
+                }
+              }}
               onClick={(e) => e.stopPropagation()}
               className="relative isolate w-full max-w-[560px] bg-[linear-gradient(145deg,#fffefd,#fff8fa_65%,#ffedf4)] rounded-[2rem] border border-rose-200/80 shadow-[0_30px_90px_-20px_rgba(74,32,58,0.4)] px-7 py-9 sm:px-12 sm:py-11 max-h-[85dvh] overflow-y-auto flex flex-col"
             >
@@ -278,13 +299,7 @@ export default function FutureLetters() {
               <div aria-hidden="true" className="absolute top-0 left-0 -z-10 h-40 w-40 rounded-full bg-rose-100/50 blur-3xl pointer-events-none" />
 
               {/* Close Button */}
-              <button
-                onClick={() => setOpenLetter(null)}
-                aria-label="Close letter"
-                className="absolute top-5 right-5 p-2 rounded-full bg-white/70 text-[#a76b83] hover:bg-rose-100 hover:text-[#74334f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b53e6d] transition-colors z-20 cursor-pointer"
-              >
-                <X className="w-5 h-5 stroke-[1.5]" />
-              </button>
+              <CloseLetterButton buttonRef={closeButton} onClose={() => setOpenLetter(null)} />
 
               {/* Wax Seal Emblem */}
               <div className="flex flex-col items-center text-center mb-5 shrink-0 mt-3">

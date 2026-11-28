@@ -65,6 +65,7 @@ export default function MemoriesSection() {
               <PolaroidCard
                 key={photo.id}
                 photo={photo}
+                album={photos}
                 tilt={[-2, 1.5, 1, -1.75, -1.25, 2][i % 6]}
                 memoryStyle
                 index={i}

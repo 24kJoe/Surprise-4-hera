@@ -1,11 +1,12 @@
 "use client";
 
+import AlbumViewer from "./AlbumViewer";
 import MediaThumbnail from "./MediaThumbnail";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Play, X, Heart } from "lucide-react";
+import { motion } from "framer-motion";
+import { Play, Heart } from "lucide-react";
 
 export type MediaType = "IMAGE" | "VIDEO";
 
@@ -21,6 +22,7 @@ export interface MediaItem {
 interface PolaroidCardProps {
   photo: MediaItem;
   tilt: number;
+  album?: MediaItem[];
   onClick?: () => void;
   index?: number;
   href?: string;
@@ -30,6 +32,7 @@ interface PolaroidCardProps {
 export default function PolaroidCard({
   photo,
   tilt,
+  album,
   onClick,
   index = 0,
   href,
@@ -37,27 +40,6 @@ export default function PolaroidCard({
 }: PolaroidCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isVideo = photo.type === "VIDEO";
-
-  // إغلاق المودال بضغطة ESC
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setIsOpen(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "unset";
-    }
-
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, handleKeyDown]);
 
   const handleCardClick = () => {
     if (onClick) onClick();
@@ -141,60 +123,7 @@ export default function PolaroidCard({
         </motion.div>
       )}
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-[999] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 cursor-zoom-out"
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0, y: 15 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.92, opacity: 0, y: 15 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative bg-[#fffdfa] p-5 sm:p-7 pb-8 rounded-[2.5rem] max-w-3xl w-full shadow-2xl border border-rose-200/80 cursor-default flex flex-col items-center"
-            >
-              <button
-                onClick={() => setIsOpen(false)}
-                aria-label="Close modal"
-                className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-500 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <div className="w-full max-h-[75vh] overflow-hidden rounded-2xl bg-black/5 flex items-center justify-center border border-rose-100/70">
-                {isVideo ? (
-                  <video
-                    src={photo.url}
-                    poster={photo.thumbnailUrl || undefined}
-                    controls
-                    playsInline
-                    autoPlay
-                    className="max-h-[75vh] w-auto max-w-full rounded-2xl"
-                  />
-                ) : (
-                  <img
-                    src={photo.url}
-                    alt={photo.caption || photo.altText || "Expanded view"}
-                    className="max-h-[75vh] w-auto max-w-full object-contain rounded-2xl"
-                  />
-                )}
-              </div>
-
-              {photo.caption && (
-                <p className="mt-4 text-center font-serif italic text-base sm:text-lg text-[rgb(74,32,58)] px-3">
-                  {photo.caption}
-                </p>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isOpen && <AlbumViewer items={album ?? [photo]} start={album ? index : 0} onClose={() => setIsOpen(false)} />}
     </>
   );
 }
