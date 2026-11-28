@@ -285,15 +285,16 @@ function SingleFilePreviewModal({
 /*  Album management dashboard                                            */
 /* ---------------------------------------------------------------------- */
 
-export default function AdminDashboard({ dailyLetters, signOutAction }: {
+export default function AdminDashboard({ dailyLetters, nextDate, signOutAction }: {
   dailyLetters: React.ReactNode;
+  nextDate: React.ReactNode;
   signOutAction: () => Promise<void>;
 }) {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  const [currentView, setCurrentView] = useState<"studio" | "gallery" | "letters">("letters");
+  const [currentView, setCurrentView] = useState<"studio" | "gallery" | "letters" | "next-date">("letters");
   const [activeStudioTab, setActiveStudioTab] = useState<"upload" | "collection">("upload");
   const [searchQuery, setSearchQuery] = useState("");
   const [inspectingMedia, setInspectingMedia] = useState<MediaItem | null>(null);
@@ -626,6 +627,7 @@ export default function AdminDashboard({ dailyLetters, signOutAction }: {
   const heading = {
     studio: { title: "Your memory studio", description: "Add photos and create albums." },
     gallery: { title: "Manage photos", description: "Organize your photos and albums." },
+    "next-date": { title: "Next Date", description: "Edit the plan name and message on the homepage." },
     letters: { title: "Daily Letters", description: "Write, preview, and schedule your letters." },
   }[currentView];
   const displayMedia = reorderMode ? localOrderedMedia : filteredMedia;
@@ -645,6 +647,7 @@ export default function AdminDashboard({ dailyLetters, signOutAction }: {
               <button type="button" aria-pressed={currentView === "studio"} onClick={() => setCurrentView("studio")} className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 ${currentView === "studio" ? "bg-[var(--rose)] text-white shadow-sm" : "text-[var(--cream)]/65 hover:text-[var(--cream)] hover:bg-[var(--bg)]/50"}`}><IconUpload className="w-4 h-4" /><span>Add photos</span></button>
               <button type="button" aria-pressed={currentView === "gallery"} onClick={() => setCurrentView("gallery")} className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 ${currentView === "gallery" ? "bg-[var(--rose)] text-white shadow-sm" : "text-[var(--cream)]/65 hover:text-[var(--cream)] hover:bg-[var(--bg)]/50"}`}><IconImage className="w-4 h-4" /><span>Manage photos ({mediaItems.length})</span></button>
               <button type="button" aria-pressed={currentView === "letters"} onClick={() => setCurrentView("letters")} className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 ${currentView === "letters" ? "bg-[var(--rose)] text-white shadow-sm" : "text-[var(--cream)]/65 hover:text-[var(--cream)] hover:bg-[var(--bg)]/50"}`}><BookOpen aria-hidden="true" className="w-4 h-4" /><span>Daily Letters</span></button>
+              <button type="button" aria-pressed={currentView === "next-date"} onClick={() => setCurrentView("next-date")} className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 ${currentView === "next-date" ? "bg-[var(--rose)] text-white shadow-sm" : "text-[var(--cream)]/65 hover:text-[var(--cream)] hover:bg-[var(--bg)]/50"}`}><span>Next Date</span></button>
             </nav>
             <form action={signOutAction} className="ml-auto lg:ml-0">
               <button type="submit" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-xs font-semibold hover:border-[var(--rose)] hover:text-[var(--rose)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose)]">
@@ -655,6 +658,7 @@ export default function AdminDashboard({ dailyLetters, signOutAction }: {
         </header>
 
         <div hidden={currentView !== "letters"}>{dailyLetters}</div>
+        <div hidden={currentView !== "next-date"}>{nextDate}</div>
 
         {/* View 1: Studio */}
         {currentView === "studio" && (

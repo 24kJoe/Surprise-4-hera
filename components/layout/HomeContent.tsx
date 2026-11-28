@@ -1,10 +1,12 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import SiteUpdateToast from "@/components/shared/SiteUpdateToast";
 import BackgroundPetals from "@/components/backgrounds/BackgroundPetals";
 import LetterSection from "@/components/letters/LetterSection";
 
-const MemoriesSection = lazy(() => import("@/components/gallery/MemoriesSection"));
+import LittleExtras from "@/components/sections/LittleExtras";
+import MemoriesSection from "@/components/gallery/MemoriesSection";
 const Gallery = lazy(() => import("@/components/gallery/Gallery"));
 const DailyReasons = lazy(() => import("@/components/sections/DailyReasons"));
 const FutureLetters = lazy(() => import("@/components/letters/FutureLetters"));
@@ -51,6 +53,7 @@ export default function HomeContent() {
   return (
     <>
       <BackgroundPetals />
+      <SiteUpdateToast />
       <LetterSection />
       <div className="stitch-divider" />
       <DeferredSection id="memories" placeholder="min-h-[36rem]">
@@ -69,6 +72,9 @@ export default function HomeContent() {
         <FutureLetters />
       </DeferredSection>
       <div className="stitch-divider" />
+      <DeferredSection id="next-adventure" placeholder="min-h-[16rem]">
+        <LittleExtras />
+      </DeferredSection>
       <DeferredSection id="counter" placeholder="min-h-[23rem]">
         <CounterSection />
       </DeferredSection>

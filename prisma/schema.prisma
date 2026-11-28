@@ -58,3 +58,10 @@ model DailyLetter {
   draft     String?
   published String?
 }
+
+model NextDate {
+  id       String    @id @map("_id")
+  startsAt DateTime?
+  title    String?
+  content  String?
+}

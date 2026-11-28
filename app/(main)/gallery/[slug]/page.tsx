@@ -1,20 +1,18 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCollectionBySlug } from "@/lib/gallery/queries";
 import InteractiveGalleryGrid from "@/components/gallery/InteractiveGalleryGrid";
+import GalleryLoading from "./loading";
+
+// The main layout waits for the browser to restore the password and welcome state.
+export const instant = false;
 
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export default async function CollectionPage({ params }: CollectionPageProps) {
-  const { slug } = await params;
-  const collection = await getCollectionBySlug(slug);
-
-  if (!collection) {
-    notFound();
-  }
-
+export default function CollectionPage({ params }: CollectionPageProps) {
   return (
     <main className="min-h-screen pt-24 pb-20 px-4 sm:px-8 max-w-7xl mx-auto">
       {/* Back to Gallery Button */}
@@ -40,6 +38,22 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         </Link>
       </div>
 
+      <Suspense fallback={<GalleryLoading />}>
+        <CollectionContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
+async function CollectionContent({ params }: CollectionPageProps) {
+  const { slug } = await params;
+  const collection = await getCollectionBySlug(slug);
+
+  if (!collection) {
+    notFound();
+  }
+
+  return (
+    <>
       <header className="text-center max-w-2xl mx-auto space-y-2 mb-10">
         <span className="text-xs font-semibold tracking-[0.28em] text-[var(--gold-soft)] uppercase">
           Collection
@@ -54,8 +68,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         )}
       </header>
 
-      {/* Render the new interactive drag-and-drop grid component */}
       <InteractiveGalleryGrid initialMedia={collection.media || []} />
-    </main>
+    </>
   );
 }

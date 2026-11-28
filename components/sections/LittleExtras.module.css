@@ -1,0 +1,44 @@
+.slider {
+  --track: linear-gradient(to right, #a83c66 var(--fill), #f0d9e4 var(--fill));
+  appearance: none;
+  height: 24px;
+  background: transparent;
+}
+
+.slider:focus-visible {
+  outline: 2px solid #a83c66;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.slider::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #a83c66;
+  box-shadow: 0 0 0 1px #a83c66;
+}
+
+.slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #a83c66;
+  box-shadow: 0 0 0 1px #a83c66;
+}

@@ -26,6 +26,7 @@ export default function Nav({ className }: NavProps) {
     { href: "/#gallery", id: "#gallery", label: "Gallery" },
     { href: "/#daily-reasons", id: "#daily-reasons", label: "Daily Reasons" },
     { href: "/#future-letters", id: "#future-letters", label: "Secret Letters" },
+    { href: "/#next-adventure", id: "#next-adventure", label: "Next Date" },
     { href: "/#counter", id: "#counter", label: "Counter" },
   ];
 

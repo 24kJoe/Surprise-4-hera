@@ -2,7 +2,7 @@ import { Image as ImageIcon } from "lucide-react";
 
 const widths = [320, 480, 720, 960];
 
-function cloudinaryThumbnail(src: string, video: boolean, width: number) {
+export function cloudinaryThumbnail(src: string, video: boolean, width: number) {
   const match = src.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/)(v\d+\/[^?#]+)$/);
   if (!match || match[2] !== (video ? "video" : "image")) return undefined;
 
