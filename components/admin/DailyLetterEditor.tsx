@@ -4,7 +4,7 @@ import { useRef, useEffect, useState, useTransition } from "react";
 import { saveLetter } from "@/lib/letters/actions";
 import { letterLimit, type SavedLetter } from "@/lib/letters/types";
 
-type Day = { date: string; content: string; dayNumber: number };
+type Day = { date: string; content: string; dayNumber: number; unlockDate: string };
 
 const dateLabel = new Intl.DateTimeFormat("en-US", {
   dateStyle: "long", timeZone: "UTC",
@@ -50,7 +50,7 @@ export default function DailyLetterEditor({ dates, letters, today }: {
   const letter = saved.get(date);
   const savedText = letter?.draft ?? letter?.published ?? selected.content;
   const text = edits[date] ?? savedText;
-  const future = date > today;
+  const future = Date.parse(selected.unlockDate) > Date.now();
   const todaySlot = dates.find((day) => day.date === today);
   const nextBlank = dates.find((day) => day.date >= today && day.date > date &&
     !hasLetter(day, saved.get(day.date)) && !edits[day.date]?.trim());
@@ -65,6 +65,7 @@ export default function DailyLetterEditor({ dates, letters, today }: {
 
   function persist(day: string, value: string, mode: "draft" | "publish") {
     const revision = revisions.current.get(day);
+    const scheduled = dates.some(entry => entry.date === day && Date.parse(entry.unlockDate) > Date.now());
     const report = (notice: string) => {
       if (revisions.current.get(day) === revision) {
         setMessages((current) => ({ ...current, [day]: notice }));
@@ -82,7 +83,7 @@ export default function DailyLetterEditor({ dates, letters, today }: {
           delete next[day];
           return next;
         });
-        report(mode === "draft" ? "Private draft saved." : day > today ? "Letter scheduled." : "Letter published.");
+        report(mode === "draft" ? "Private draft saved." : scheduled ? "Letter scheduled." : "Letter published.");
       } catch {
         report("Could not save. Keep this tab open and try again.");
       }

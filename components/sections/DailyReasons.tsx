@@ -51,7 +51,7 @@ const ArchiveGrid = React.memo(function ArchiveGrid({ dailyReasons, now, onOpen 
   const months = React.useMemo(() => {
     const grouped = new Map<string, DailyReason[]>();
     for (const reason of dailyReasons) {
-      const month = cairoDate.format(new Date(reason.unlockDate)).slice(0, 7);
+      const month = (reason.date ?? cairoDate.format(new Date(reason.unlockDate))).slice(0, 7);
       const entries = grouped.get(month) ?? [];
       entries.push(reason);
       grouped.set(month, entries);
@@ -73,7 +73,7 @@ const ArchiveGrid = React.memo(function ArchiveGrid({ dailyReasons, now, onOpen 
     </label>
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
       {months.get(month)?.map((reason) => {
-        const isToday = cairoDate.format(new Date(reason.unlockDate)) === today;
+        const isToday = (reason.date ?? cairoDate.format(new Date(reason.unlockDate))) === today;
         const unlocked = Date.parse(reason.unlockDate) <= now;
         const readable = unlocked && Boolean(reason.content.trim());
 
@@ -388,7 +388,7 @@ export default function DailyReasons() {
                   <div className="flex flex-col items-center">
                     <h2 className="font-serif text-[1.65rem] sm:text-4xl tracking-tight text-[#74334f] mb-3">One more reason <span className="italic">I love you.</span></h2>
                     <span className="font-serif italic text-[#956076] text-sm">
-                      {new Date(openNote.unlockDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Africa/Cairo' })}
+                      {new Date(openNote.date ?? openNote.unlockDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Africa/Cairo' })}
                     </span>
                   </div>
 

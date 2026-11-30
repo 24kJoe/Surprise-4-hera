@@ -19,6 +19,12 @@ function startOfDay(date: string) {
 
 export const schedule = legacyReasons.map((reason) => {
   const date = reason.unlockDate.slice(0, 10);
-  return { ...reason, date, unlockDate: startOfDay(date),
+  // Day 48 opens a day early while keeping its original date in the archive.
+  const releaseDate = date === "2026-12-01" ? "2026-11-30" : date;
+  return { ...reason, date, unlockDate: startOfDay(releaseDate),
     content: reason.content.trim() === "Type your reason here..." ? "" : reason.content };
 });
+
+export function availableLetters(now = Date.now()) {
+  return schedule.filter(({ unlockDate }) => Date.parse(unlockDate) <= now);
+}

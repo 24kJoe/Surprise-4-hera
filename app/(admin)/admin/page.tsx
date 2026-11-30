@@ -24,7 +24,7 @@ async function AdminContent() {
       ? <p role="alert">Next Date is unavailable. Try refreshing.</p>
       : <NextDateEditor initialValue={date} />}
       dailyLetters={letters ? (
-      <DailyLetterEditor dates={schedule.map(({ date, content, dayNumber }) => ({ date, content, dayNumber }))}
+      <DailyLetterEditor dates={schedule.map(({ date, content, dayNumber, unlockDate }) => ({ date, content, dayNumber, unlockDate }))}
         letters={letters} today={cairoDay()} />
     ) : <p role="alert">Letters are unavailable. Try refreshing.</p>} />
   );
